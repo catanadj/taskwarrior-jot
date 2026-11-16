@@ -1,5 +1,5 @@
 > **Project direction:** Jot 1.0.x is the final development series for its role
-> as a Taskwarrior note companion. Development is moving to a new task manager
+> as a Taskwarrior note companion. Development is moving to a new system
 > with native note support.
 
 ![Taskwarrior Jot](taskwarrior-jot-banner.svg)
