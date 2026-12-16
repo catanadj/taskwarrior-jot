@@ -472,6 +472,16 @@ def build_parser(note_root: str | None = None) -> argparse.ArgumentParser:
                 help="task ID, full UUID, or unique short UUID",
             )
 
+    list_entries = subparsers.add_parser(
+        "list-entries",
+        help="list timestamped note entries in a date interval",
+        description="List timestamped entries from task, chain, and project notes in a date interval.",
+    )
+    list_entries.add_argument(
+        "interval",
+        help=f"entry date filter ({DATE_FILTER_HELP})",
+    )
+
     project = subparsers.add_parser(
         "project",
         help="open or create a project note in your editor",
@@ -1057,6 +1067,8 @@ def main(argv: list[str] | None = None) -> int:
             raise RuntimeError("the tui command must be launched through the jot entrypoint")
         elif args.command == "project-list":
             result = _run_project_list(ctx)
+        elif args.command == "list-entries":
+            result = _run_list_entries(ctx, args.interval)
         elif args.command == "notes":
             result = _run_notes(ctx, args)
         elif args.command == "trash-list":
@@ -2122,6 +2134,13 @@ def _run_list(ctx, task_ref: str | None) -> CommandResult:
         command="list",
         data=replace(payload, events=tuple(ctx.taskwarrior.annotations_for_task(task))),
     )
+
+
+def _run_list_entries(ctx, interval: str) -> CommandResult:
+    date_filter = parse_list_date_filter(interval)
+    if date_filter is None:
+        raise RuntimeError("list-entries requires a date filter")
+    return _note_cli.run_all_note_entries(ctx, date_filter=date_filter)
 
 
 def _run_note_append(ctx, task_ref: str, text: str) -> CommandResult:

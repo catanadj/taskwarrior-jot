@@ -186,13 +186,20 @@ def append_to_task_note(config: AppConfig, task: ResolvedTask, text: str) -> Not
     note = ensure_task_note(config, task)
     with exclusive_file_lock(note.note_path):
         metadata, _body = read_document(note.note_path)
-        expanded = _expand_note_text(text, metadata)
-        _append_text(note.note_path, expanded.text)
+        local = datetime.now().astimezone().replace(microsecond=0)
+        expanded = _expand_note_text(text, metadata, local=local)
+        if not expanded.text.strip():
+            raise RuntimeError("cannot append empty text")
+        text_lines = expanded.text.strip().splitlines()
+        entry_lines = [f"- [{_format_local_timestamp(local)}] {text_lines[0]}"]
+        entry_lines.extend(f"  {line}" for line in text_lines[1:])
+        entry = "\n".join(entry_lines)
+        _append_text(note.note_path, entry)
         _touch_updated_unlocked(note.note_path)
     return NoteAppendStorageResult(
         note_path=note.note_path,
         existed=note.existed,
-        appended_text=expanded.text,
+        appended_text=entry,
         warnings=expanded.unknown_tokens,
     )
 

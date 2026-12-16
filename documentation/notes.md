@@ -9,6 +9,9 @@ jot note 42
 jot note-append 42 "Waiting for the supplier"
 ```
 
+`note-append` records each new entry as a timestamped bullet, so it appears in
+date-filtered entry lists such as `jot list-entries :week`.
+
 ## Chain Notes
 
 For a Nautical recurring task, chain notes hold durable knowledge shared by

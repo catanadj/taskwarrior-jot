@@ -7,7 +7,9 @@ from pathlib import Path
 from .date_filter import NoteDateFilter
 from .models import (
     CommandResult,
+    DatedNoteEntry,
     NoteContentResult,
+    NoteEntriesCommandResult,
     NoteSummary,
     NotesCommandResult,
     NoteOpenResult,
@@ -30,6 +32,7 @@ from .notes import (
     task_note_path,
 )
 from .report import (
+    list_note_entries,
     list_notes,
     list_project_notes,
     normalize_note_kinds,
@@ -76,6 +79,19 @@ def run_notes(ctx, args) -> CommandResult:
 
 def run_all_notes(ctx, *, date_filter: NoteDateFilter | None = None) -> CommandResult:
     return _run_notes(ctx, None, command="list", date_filter=date_filter)
+
+
+def run_all_note_entries(ctx, *, date_filter: NoteDateFilter) -> CommandResult:
+    return CommandResult(
+        command="list-entries",
+        data=NoteEntriesCommandResult(
+            entries=tuple(
+                DatedNoteEntry.from_mapping(item)
+                for item in list_note_entries(ctx.config, date_filter=date_filter)
+            ),
+            date_filter=date_filter.to_payload(),
+        ),
+    )
 
 
 def _run_notes(

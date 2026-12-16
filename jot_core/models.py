@@ -1511,6 +1511,49 @@ class NotesCommandResult(PayloadModel):
         return payload
 
 
+@dataclass(frozen=True, slots=True)
+class DatedNoteEntry(PayloadModel):
+    timestamp: str
+    kind: str
+    identifier: str
+    title: str
+    project: str
+    text: str
+
+    @classmethod
+    def from_mapping(cls, item: Mapping[str, Any]) -> "DatedNoteEntry":
+        return cls(
+            timestamp=str(item.get("timestamp") or "").strip(),
+            kind=str(item.get("kind") or "").strip(),
+            identifier=str(item.get("id") or "").strip(),
+            title=str(item.get("title") or "").strip(),
+            project=str(item.get("project") or "").strip(),
+            text=str(item.get("text") or "").strip(),
+        )
+
+    def to_payload(self) -> dict[str, Any]:
+        return {
+            "timestamp": self.timestamp,
+            "kind": self.kind,
+            "id": self.identifier,
+            "title": self.title,
+            "project": self.project,
+            "text": self.text,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class NoteEntriesCommandResult(PayloadModel):
+    entries: tuple[DatedNoteEntry, ...]
+    date_filter: Mapping[str, str]
+
+    def to_payload(self) -> dict[str, Any]:
+        return {
+            "entries": [item.to_payload() for item in self.entries],
+            "date_filter": dict(self.date_filter),
+        }
+
+
 class CompleteTaskPostSaveAction(TypedDict):
     action: Literal["complete-task"]
     task_uuid: str

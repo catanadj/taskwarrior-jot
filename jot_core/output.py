@@ -75,6 +75,9 @@ def emit_result(result: CommandResult[Any], *, json_mode: bool = False) -> None:
     if command == "notes":
         output_notes.emit_notes(payload, p=_note_output_primitives())
         return
+    if command == "list-entries":
+        output_notes.emit_note_entries(payload, p=_note_output_primitives())
+        return
     if command == "trash-list":
         _emit_trash_list(payload)
         return

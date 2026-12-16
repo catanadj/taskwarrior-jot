@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+from pathlib import Path
 from typing import Any, Mapping
 
 from .date_filter import NoteDateFilter
@@ -20,6 +22,9 @@ NOTE_KIND_ALIASES = {
     "project": "project-note",
     "project-note": "project-note",
 }
+TIMESTAMPED_ENTRY_RE = re.compile(
+    r"^\s*[-*+]\s+\[(?P<timestamp>\d{4}-\d{2}-\d{2}[^\]]*)\]\s*(?P<text>.*)$"
+)
 
 
 def list_notes(
@@ -54,6 +59,51 @@ def list_notes(
         reverse=True,
     )
     return items
+
+
+def list_note_entries(
+    config: AppConfig,
+    *,
+    date_filter: NoteDateFilter,
+) -> list[dict[str, Any]]:
+    entries: list[dict[str, Any]] = []
+    for note in list_notes(config):
+        _metadata, body = read_document(Path(str(note.get("path") or "")))
+        lines = body.splitlines()
+        index = 0
+        while index < len(lines):
+            match = TIMESTAMPED_ENTRY_RE.match(lines[index])
+            if match is None:
+                index += 1
+                continue
+
+            timestamp = match.group("timestamp").strip()
+            text_lines = [match.group("text").rstrip()]
+            next_index = index + 1
+            while next_index < len(lines):
+                line = lines[next_index]
+                if (not line.strip() and not line[:1].isspace()) or line.lstrip().startswith("#"):
+                    break
+                if TIMESTAMPED_ENTRY_RE.match(line):
+                    break
+                text_lines.append(line.strip())
+                next_index += 1
+
+            if date_filter.matches(timestamp):
+                entries.append(
+                    {
+                        "timestamp": timestamp,
+                        "kind": str(note.get("kind") or ""),
+                        "id": str(note.get("id") or ""),
+                        "title": str(note.get("title") or ""),
+                        "project": str(note.get("project") or ""),
+                        "text": "\n".join(text_lines).strip(),
+                    }
+                )
+            index = next_index
+
+    entries.sort(key=lambda item: str(item.get("timestamp") or ""), reverse=True)
+    return entries
 
 
 def normalize_note_kinds(values: list[str] | tuple[str, ...] | None) -> set[str] | None:

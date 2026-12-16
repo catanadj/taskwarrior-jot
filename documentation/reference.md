@@ -6,6 +6,7 @@ Run `jot --help` for the live command list. Common commands:
 jot [ID]                         Open a task or chain note
 jot list :week                   List notes touched this calendar week
 jot list :2026-04-01..2026-04-30 List notes touched in an inclusive date range
+jot list-entries :week           List timestamped entries from this calendar week
 jot note ID                      Edit a task note
 jot chain ID                     Edit a chain note
 jot project NAME                 Edit a project note
@@ -40,9 +41,13 @@ sh`.
 `:month`, `:quarter`, `:year`, `:lastweek`, `:lastmonth`, `:lastquarter`,
 `:lastyear`, or an inclusive local date range in `:YYYY-MM-DD..YYYY-MM-DD`
 form. Named periods use local calendar dates; weeks run Monday through Sunday
-and quarters follow the calendar year. The filter matches notes by their last
-updated timestamp. A positional task reference still shows the task summary,
-as in `jot list 42`.
+and quarters follow the calendar year. `jot list` matches notes by their last
+updated timestamp. Use `jot list-entries` with the same date filters to print
+each timestamped entry with its note identity. Existing `add-to` entries are
+included, and `note-append` now timestamps new entries. Plain text appended
+before this change has no per-entry timestamp and cannot be assigned to a date
+range. A positional task reference still shows the task summary, as in
+`jot list 42`; omit the filter to list all notes.
 
 Note templates and text entry support `{date}`, `{time}`, `{datetime}`, `{now}`,
 `{timezone}`, `{task_short_uuid}`, `{task_uuid}`, `{description}`, `{project}`,

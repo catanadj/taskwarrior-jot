@@ -99,6 +99,41 @@ def emit_compact_notes(payload: Mapping[str, Any], *, p: NoteOutputPrimitives) -
             sys.stdout.write(f"  {'  '.join(parts)}\n")
 
 
+def emit_note_entries(payload: Mapping[str, Any], *, p: NoteOutputPrimitives) -> None:
+    items = payload.get("entries") or []
+    p.write_title("Entries", blank_after=True)
+    date_filter = payload.get("date_filter") or {}
+    if date_filter:
+        p.emit_field(
+            "date",
+            f"{date_filter.get('start')} through {date_filter.get('end')} "
+            f"({date_filter.get('timezone') or 'local time'})",
+            indent=0,
+        )
+    if not items:
+        sys.stdout.write("(none)\n")
+        return
+
+    for item in items:
+        timestamp = p.style(str(item.get("timestamp") or "unknown"), color="muted")
+        kind = str(item.get("kind") or "note")
+        identifier = str(item.get("id") or "").strip()
+        title = str(item.get("title") or "").strip()
+        identity = kind + (f" {identifier}" if identifier else "")
+        heading = p.style(identity, color="identity", bold=True)
+        if title:
+            heading += f"  {p.style(title, color='title')}"
+        sys.stdout.write(f"{timestamp}  {heading}\n")
+        project = str(item.get("project") or "").strip()
+        if project:
+            p.emit_field("project", project, indent=2)
+        text = str(item.get("text") or "").strip()
+        if text:
+            for line in text.splitlines():
+                sys.stdout.write(f"    {line}\n")
+        sys.stdout.write("\n")
+
+
 def _format_local_timestamp(value: str) -> str:
     if not value:
         return "unknown"

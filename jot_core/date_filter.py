@@ -27,7 +27,12 @@ class NoteDateFilter:
             parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
             local_date = parsed.astimezone().date()
         except (OverflowError, OSError, ValueError):
-            return False
+            try:
+                # Timestamped note entries use the local date followed by a
+                # human-readable time-zone abbreviation (for example, EET).
+                local_date = date.fromisoformat(raw[:10])
+            except ValueError:
+                return False
         return self.start <= local_date <= self.end
 
     def to_payload(self) -> dict[str, str]:
@@ -98,15 +103,15 @@ def parse_list_date_filter(
         match = DATE_RANGE_RE.fullmatch(raw)
         if match is None:
             if raw.startswith(":") or ".." in raw:
-                raise RuntimeError(f"invalid note date filter '{value}'; {DATE_FILTER_HELP}")
+                raise RuntimeError(f"invalid date filter '{value}'; {DATE_FILTER_HELP}")
             return None
         try:
             period_start = date.fromisoformat(match.group(1))
             period_end = date.fromisoformat(match.group(2))
         except ValueError as exc:
-            raise RuntimeError(f"invalid note date filter '{value}'; use valid YYYY-MM-DD dates") from exc
+            raise RuntimeError(f"invalid date filter '{value}'; use valid YYYY-MM-DD dates") from exc
         if period_start > period_end:
-            raise RuntimeError(f"invalid note date filter '{value}'; start date must not be after end date")
+            raise RuntimeError(f"invalid date filter '{value}'; start date must not be after end date")
 
     timezone = str(datetime.now().astimezone().tzinfo or "local")
     return NoteDateFilter(raw, period_start, period_end, timezone)

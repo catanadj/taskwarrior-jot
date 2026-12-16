@@ -19,6 +19,7 @@ COMMAND_EXAMPLES = {
     "add": "jot add --type status 42 waiting on vendor",
     "export": "jot --json export 42",
     "list": "jot list 42",
+    "list-entries": "jot list-entries :week",
     "note": "jot note 42",
     "note-append": "jot note-append 42 \"Vendor confirmed delivery\"",
     "open": "jot open chain 42",
