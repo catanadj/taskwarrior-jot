@@ -3,13 +3,14 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Mapping
 
 from .frontmatter import locked_document, read_document, write_document
 from .models import ProgressHistoryEntry, ProgressTrack, ProgressTrend
-from .ops import iso_now
+from .time_format import format_local_iso_datetime, format_utc_iso_datetime
 
 
 PROGRESS_KEYS = (
@@ -201,7 +202,9 @@ def set_note_progress(
     with locked_document(note_path) as (metadata, body):
         normalized_track = normalize_progress_track(track)
         previous = _find_track(_progress_tracks_from_metadata(metadata), normalized_track)
-        timestamp = iso_now()
+        now = datetime.now().astimezone().replace(microsecond=0)
+        timestamp = format_utc_iso_datetime(now)
+        entry_timestamp = format_local_iso_datetime(now)
         normalized_unit = _select_text(unit, previous, "unit")
         normalized_status = _select_text(status, previous, "status")
         progress = _build_progress(
@@ -214,7 +217,7 @@ def set_note_progress(
         )
         _write_progress(metadata, progress)
         entry = _history_entry(
-            timestamp,
+            entry_timestamp,
             "set",
             current=current,
             target=target,
@@ -234,7 +237,9 @@ def adjust_note_progress(note_path: Path, amount: Decimal, *, track: str | None 
         current = parse_progress_value(str(previous["current"]))
         target = parse_progress_value(str(previous["target"]))
         updated_current = current + amount
-        timestamp = iso_now()
+        now = datetime.now().astimezone().replace(microsecond=0)
+        timestamp = format_utc_iso_datetime(now)
+        entry_timestamp = format_local_iso_datetime(now)
         unit = str(previous.get("unit") or "").strip()
         status = str(previous.get("status") or "").strip()
         progress = _build_progress(
@@ -247,7 +252,7 @@ def adjust_note_progress(note_path: Path, amount: Decimal, *, track: str | None 
         )
         _write_progress(metadata, progress)
         entry = _history_entry(
-            timestamp,
+            entry_timestamp,
             "adjust",
             current=updated_current,
             target=target,
@@ -275,7 +280,9 @@ def set_note_progress_status(
         previous = _required_track(metadata, normalized_track)
         current = parse_progress_value(str(previous["current"]))
         target = parse_progress_value(str(previous["target"]))
-        timestamp = iso_now()
+        now = datetime.now().astimezone().replace(microsecond=0)
+        timestamp = format_utc_iso_datetime(now)
+        entry_timestamp = format_local_iso_datetime(now)
         unit = str(previous.get("unit") or "").strip()
         progress = _build_progress(
             current=current,
@@ -287,7 +294,7 @@ def set_note_progress_status(
         )
         _write_progress(metadata, progress)
         entry = _history_entry(
-            timestamp,
+            entry_timestamp,
             "status",
             current=current,
             target=target,
@@ -306,7 +313,9 @@ def clear_note_progress(note_path: Path, *, track: str | None = None) -> Progres
         previous = _find_track(_progress_tracks_from_metadata(metadata), normalized_track)
         if previous is None:
             raise RuntimeError(f"progress track '{normalized_track}' is not set")
-        timestamp = iso_now()
+        now = datetime.now().astimezone().replace(microsecond=0)
+        timestamp = format_utc_iso_datetime(now)
+        entry_timestamp = format_local_iso_datetime(now)
         if normalized_track == DEFAULT_TRACK:
             for key in PROGRESS_KEYS:
                 metadata.pop(key, None)
@@ -317,7 +326,7 @@ def clear_note_progress(note_path: Path, *, track: str | None = None) -> Progres
             ]
             _write_named_tracks(metadata, named)
         metadata["updated"] = timestamp
-        entry = f"- [{timestamp}] [{normalized_track}] cleared progress state"
+        entry = f"- [{entry_timestamp}] [{normalized_track}] cleared progress state"
         write_document(note_path, metadata, _append_progress_history(body, entry))
         tracks = _progress_tracks_from_metadata(metadata)
     return ProgressResult(note_path, None, entry, normalized_track, tracks)

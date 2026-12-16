@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from jot_core.time_format import format_user_datetime
+
 
 def build_note_modals():
     try:
@@ -122,7 +124,7 @@ def build_note_modals():
             )
             details = (
                 f"Original: {self.item.get('original_path') or ''}\n"
-                f"Deleted: {self.item.get('deleted_at') or 'unknown'}"
+                f"Deleted: {format_user_datetime(self.item.get('deleted_at')) or 'unknown'}"
             )
             with Vertical(id="trash-preview-dialog"):
                 yield Label(f"Deleted {kind}: {title}")

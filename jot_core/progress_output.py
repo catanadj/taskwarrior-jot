@@ -4,6 +4,8 @@ import sys
 from collections.abc import Callable, Mapping
 from typing import Any
 
+from .time_format import format_user_datetime
+
 
 WriteTitle = Callable[[str], None]
 EmitField = Callable[..., None]
@@ -167,7 +169,7 @@ def _emit_progress_track(
         emit_field("status", status, indent=0)
     updated = progress.get("updated")
     if updated:
-        emit_field("updated", updated, indent=0)
+        emit_field("updated", format_user_datetime(updated), indent=0)
 
 
 def _emit_progress_visual(
@@ -193,7 +195,7 @@ def _emit_progress_visual(
     sys.stdout.write("\n")
     updated = progress.get("updated")
     if updated:
-        sys.stdout.write(f"  updated {updated}\n")
+        sys.stdout.write(f"  updated {format_user_datetime(updated)}\n")
     sys.stdout.write("\n")
 
 
@@ -257,7 +259,7 @@ def _emit_progress_trend(trend: Mapping[str, Any]) -> None:
 
 
 def _emit_progress_history_entry(entry: Mapping[str, Any]) -> None:
-    timestamp = str(entry.get("timestamp") or "").strip()
+    timestamp = format_user_datetime(entry.get("timestamp"))
     track = str(entry.get("track") or "default")
     action = str(entry.get("action") or "unknown")
     summary = str(entry.get("summary") or "").strip()

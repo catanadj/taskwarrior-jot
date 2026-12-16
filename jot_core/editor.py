@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .frontmatter import atomic_write_text, exclusive_file_lock, parse_document, render_document
 from .templates import expand_text
-from .time_format import format_local_iso_datetime
+from .time_format import format_local_iso_datetime, format_local_time, format_user_datetime
 
 
 def split_editor_command(editor_command: str) -> list[str]:
@@ -110,19 +110,20 @@ def expand_note_content(
     local_datetime = format_local_iso_datetime(now)
     context = {
         "date": now.strftime("%Y-%m-%d"),
-        "time": f"{now:%H:%M:%S} {zone}".strip(),
+        "time": format_local_time(now),
         "datetime": local_datetime,
         "now": local_datetime,
         "timezone": zone,
-        **{
-            key: (".".join(value) if key == "project_path" and isinstance(value, list) else str(value or ""))
-            for key, value in metadata.items()
-            if key in {
-                "created", "updated", "task_short_uuid", "task_uuid", "description",
-                "project", "chain_id", "project_path", "link",
-            }
-        },
     }
+    for key in (
+        "created", "updated", "task_short_uuid", "task_uuid", "description",
+        "project", "chain_id", "project_path", "link",
+    ):
+        if key not in metadata:
+            continue
+        value = metadata[key]
+        rendered = ".".join(value) if key == "project_path" and isinstance(value, list) else str(value or "")
+        context[key] = format_user_datetime(rendered) if key in {"created", "updated"} else rendered
     expansion = expand_text(body, context)
     if expansion.text == body:
         _warn_unknown_tokens(expansion.unknown_tokens)

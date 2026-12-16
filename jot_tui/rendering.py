@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from jot_core.time_format import format_user_datetime
+
 
 EmptyGuidance = Callable[[str, str], str]
 
@@ -30,7 +32,7 @@ def render_events_panel(events: list[dict[str, Any]]) -> str:
         return "Events\n\n(none)"
     lines = ["Events", ""]
     for item in events[:12]:
-        entry = str(item.get("entry") or "").strip()
+        entry = format_user_datetime(item.get("entry"))
         desc = str(item.get("description") or "").strip()
         lines.append(f"{entry}  {desc}".strip())
     return "\n".join(lines)
@@ -102,7 +104,7 @@ def render_workspace_progress(note_items: list[tuple[str, dict[str, Any]]]) -> s
             if status:
                 lines.append(f"    Status: {status}")
             if progress.get("updated"):
-                lines.append(f"    Updated: {progress.get('updated')}")
+                lines.append(f"    Updated: {format_user_datetime(progress.get('updated'))}")
         lines.append("")
     if not found:
         lines.append("No progress tracks yet.")

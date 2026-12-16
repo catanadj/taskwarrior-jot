@@ -8,6 +8,7 @@ from typing import Any
 
 from .frontmatter import atomic_write_text, exclusive_file_lock
 from .models import AppConfig
+from .time_format import format_utc_iso_datetime
 
 
 def ops_log_path(config: AppConfig) -> Path:
@@ -15,7 +16,7 @@ def ops_log_path(config: AppConfig) -> Path:
 
 
 def iso_now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return format_utc_iso_datetime(datetime.now(timezone.utc))
 
 
 def append_op(config: AppConfig, op: str, **fields: Any) -> None:

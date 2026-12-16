@@ -49,13 +49,20 @@ before this change has no per-entry timestamp and cannot be assigned to a date
 range. A positional task reference still shows the task summary, as in
 `jot list 42`; omit the filter to list all notes.
 
+Jot stores machine timestamps in UTC using ISO 8601 with `Z`. Human-facing
+date-times use local ISO 8601 with a full numeric UTC offset, for example
+`2026-12-16T14:32:08+02:00`. New timestamped note entries, progress history,
+and time-log ranges use this same local format. Existing note text is not
+rewritten.
+
 Note templates and text entry support `{date}`, `{time}`, `{datetime}`, `{now}`,
 `{timezone}`, `{task_short_uuid}`, `{task_uuid}`, `{description}`, `{project}`,
 `{chain_id}`, `{project_path}`, `{link}`, `{created}`, and `{updated}`. Date and
-time use the local timezone at the time text is entered. `{now}` is a concise
-alias for `{datetime}`; both use local ISO format (`YYYY-MM-DDTHH:MM:SS+03`,
-or `+03:30` when the offset has minutes). Task identifiers use the short UUID
-where intended for user-facing text. Unknown placeholders stay
+time use the local timezone at the time text is entered. `{time}` includes the
+numeric UTC offset. `{now}` is a concise alias for `{datetime}`; both use local
+ISO format (`YYYY-MM-DDTHH:MM:SS+03:00`, or `+03:30` when the offset has
+minutes). Task identifiers use the short UUID where intended for user-facing
+text. Unknown placeholders stay
 literal and produce a warning. Prefix a placeholder with `\\` to keep it
 literal, for example `\\{date}`. After editing a note, Jot shows the proposed
 substitutions and asks before applying them. Set

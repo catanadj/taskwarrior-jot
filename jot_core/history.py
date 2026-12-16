@@ -10,6 +10,8 @@ import re
 import tempfile
 
 from .frontmatter import atomic_write_text, exclusive_file_lock, parse_document, render_document
+from .ops import iso_now
+from .time_format import format_utc_iso_datetime
 
 
 HISTORY_LIMIT = 50
@@ -81,9 +83,9 @@ def list_note_revisions(path: Path) -> tuple[NoteRevision, ...]:
         content = snapshot.read_text(encoding="utf-8")
         digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
         created_raw = revision_id.split("-", 1)[0]
-        created_at = datetime.strptime(created_raw, "%Y%m%dT%H%M%S%fZ").replace(
-            tzinfo=timezone.utc
-        ).isoformat()
+        created_at = format_utc_iso_datetime(
+            datetime.strptime(created_raw, "%Y%m%dT%H%M%S%fZ").replace(tzinfo=timezone.utc)
+        )
         revisions.append(NoteRevision(revision_id, created_at, digest, content))
     return tuple(revisions)
 
@@ -118,7 +120,7 @@ def restore_note_revision(
 ) -> NoteRevision:
     revision = _read_revision(path, revision_id)
     metadata, body = parse_document(revision.content)
-    metadata["updated"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    metadata["updated"] = iso_now()
     with exclusive_file_lock(path):
         if expected_current_digest and note_content_digest(path) != expected_current_digest:
             raise RuntimeError("note changed after the revision diff was shown; review the new diff")

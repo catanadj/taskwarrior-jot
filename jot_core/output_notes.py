@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any, Callable, Mapping
 
-from .time_format import format_local_iso_datetime
+from .time_format import format_user_datetime
 
 
 @dataclass(frozen=True)
@@ -30,7 +29,7 @@ def emit_project_list(payload: Mapping[str, Any], *, p: NoteOutputPrimitives) ->
         return
     for item in items:
         project = str(item.get("project") or "")
-        updated = str(item.get("updated") or "").strip() or "unknown"
+        updated = format_user_datetime(item.get("updated")) or "unknown"
         p.style(project, color="identity", bold=True)
         sys.stdout.write(f"{p.style(project, color='identity', bold=True)}\n")
         p.emit_field("updated", updated, indent=2)
@@ -56,7 +55,7 @@ def emit_notes(payload: Mapping[str, Any], *, p: NoteOutputPrimitives) -> None:
             p.emit_field("project", item.get("project"), indent=2)
         if item.get("chain_id"):
             p.emit_field("chain", item.get("chain_id"), indent=2)
-        p.emit_field("updated", str(item.get("updated") or "").strip() or "unknown", indent=2)
+        p.emit_field("updated", format_user_datetime(item.get("updated")) or "unknown", indent=2)
         p.emit_field("path", item.get("path"), indent=2)
         if str(item.get("preview") or "").strip():
             p.emit_field("preview", item.get("preview"), indent=2)
@@ -88,7 +87,7 @@ def emit_compact_notes(payload: Mapping[str, Any], *, p: NoteOutputPrimitives) -
             continue
         p.write_section_title(f"{label} ({len(group)})")
         for item in group:
-            updated = _format_local_timestamp(str(item.get("updated") or "").strip())
+            updated = format_user_datetime(item.get("updated")) or "unknown"
             identifier = str(item.get("id") or "").strip()
             title = str(item.get("title") or "").strip()
             parts = [p.style(updated, color="muted")]
@@ -114,34 +113,33 @@ def emit_note_entries(payload: Mapping[str, Any], *, p: NoteOutputPrimitives) ->
         sys.stdout.write("(none)\n")
         return
 
+    notes: dict[tuple[str, str], list[Mapping[str, Any]]] = {}
     for item in items:
-        timestamp = p.style(str(item.get("timestamp") or "unknown"), color="muted")
-        kind = str(item.get("kind") or "note")
-        identifier = str(item.get("id") or "").strip()
-        title = str(item.get("title") or "").strip()
+        key = (str(item.get("kind") or "note"), str(item.get("id") or "").strip())
+        notes.setdefault(key, []).append(item)
+
+    for (kind, identifier), note_entries in notes.items():
+        note = note_entries[0]
+        title = str(note.get("title") or "").strip()
         identity = kind + (f" {identifier}" if identifier else "")
         heading = p.style(identity, color="identity", bold=True)
         if title:
             heading += f"  {p.style(title, color='title')}"
-        sys.stdout.write(f"{timestamp}  {heading}\n")
-        project = str(item.get("project") or "").strip()
+        sys.stdout.write(f"{heading}\n")
+        project = str(note.get("project") or "").strip()
         if project:
             p.emit_field("project", project, indent=2)
-        text = str(item.get("text") or "").strip()
-        if text:
-            for line in text.splitlines():
-                sys.stdout.write(f"    {line}\n")
+        for item in note_entries:
+            timestamp = p.style(format_user_datetime(item.get("timestamp")) or "unknown", color="muted")
+            text = str(item.get("text") or "").strip()
+            text_lines = text.splitlines()
+            if text_lines:
+                sys.stdout.write(f"  {timestamp}  {text_lines[0]}\n")
+                for line in text_lines[1:]:
+                    sys.stdout.write(f"    {line}\n")
+            else:
+                sys.stdout.write(f"  {timestamp}\n")
         sys.stdout.write("\n")
-
-
-def _format_local_timestamp(value: str) -> str:
-    if not value:
-        return "unknown"
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return value
-    return format_local_iso_datetime(parsed.astimezone())
 
 
 def emit_note_like(command: str, payload: Mapping[str, Any], *, p: NoteOutputPrimitives) -> None:
@@ -191,7 +189,8 @@ def emit_project_show(payload: Mapping[str, Any], *, p: NoteOutputPrimitives) ->
     p.emit_field("path", note.get("path"), indent=2)
     for key in ("created", "updated", "preview"):
         if note.get(key):
-            p.emit_field(key, note.get(key), indent=2)
+            value = format_user_datetime(note.get(key)) if key in {"created", "updated"} else note.get(key)
+            p.emit_field(key, value, indent=2)
 
 
 def emit_project_report(payload: Mapping[str, Any], *, p: NoteOutputPrimitives) -> None:
@@ -202,7 +201,7 @@ def emit_project_report(payload: Mapping[str, Any], *, p: NoteOutputPrimitives) 
         sys.stdout.write("  (none)\n")
     else:
         p.emit_field("path", note.get("path"), indent=2)
-        p.emit_field("updated", note.get("updated"), indent=2)
+        p.emit_field("updated", format_user_datetime(note.get("updated")), indent=2)
         if note.get("preview"):
             p.emit_field("preview", note.get("preview"), indent=2)
         if note.get("headings"):
@@ -227,7 +226,7 @@ def emit_project_report(payload: Mapping[str, Any], *, p: NoteOutputPrimitives) 
     if not recent:
         sys.stdout.write("  (none)\n")
     for item in recent:
-        line = f"  {item.get('ts')}  {item.get('kind')}"
+        line = f"  {format_user_datetime(item.get('ts'))}  {item.get('kind')}"
         ident = p.recent_identity(item)
         summary = p.recent_summary(item)
         if ident:
@@ -244,7 +243,7 @@ def emit_project_report(payload: Mapping[str, Any], *, p: NoteOutputPrimitives) 
         note_label = "yes" if chain.get("note") else "no"
         line = f"  {chain.get('chain_id')}  tasks: {chain.get('task_count')}  note: {note_label}"
         if chain.get("updated"):
-            line += f"  updated: {chain['updated']}"
+            line += f"  updated: {format_user_datetime(chain.get('updated'))}"
         sys.stdout.write(line + "\n")
     timelog = payload.get("timelog") or {}
     sys.stdout.write("\n")

@@ -11,6 +11,7 @@ from .index import rebuild_index, save_index
 from .models import AppConfig, CleanupResult, TrashItem
 from .notes import trash_manifest_path
 from .ops import append_op, read_ops
+from .time_format import format_utc_iso_datetime
 
 
 DELETE_OPS = {
@@ -143,7 +144,7 @@ def cleanup_trash(config: AppConfig, *, older_than_days: int, apply: bool = Fals
         _remove_empty_trash_dirs(config.trash_dir)
     return CleanupResult.from_mapping({
         "older_than_days": older_than_days,
-        "cutoff": cutoff.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "cutoff": format_utc_iso_datetime(cutoff),
         "applied": apply,
         "count": len(removed) if apply else len(candidates),
         "items": removed if apply else candidates,

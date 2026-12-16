@@ -9,6 +9,7 @@ from typing import Any, Mapping
 from jot_core.frontmatter import read_document
 from jot_core.services import JotService
 from jot_core.notes import preview_trash_path
+from jot_core.time_format import format_local_iso_datetime, format_user_datetime
 from jot_tui.palette import PaletteEntry, filter_palette_entries
 from jot_tui.modals import (
     build_command_palette_modal,
@@ -52,22 +53,13 @@ def _read_row_field(item: object, name: str, default: Any = None) -> Any:
 
 
 def tui_time_input_value(value: str) -> str:
-    raw = str(value or "").strip()
-    if not raw:
-        return ""
-    try:
-        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-    except ValueError:
-        return raw
-    if parsed.tzinfo is None:
-        parsed = parsed.astimezone()
-    return parsed.astimezone().isoformat(timespec="minutes")
+    return format_user_datetime(value)
 
 
 def tui_default_time_range(now: datetime | None = None) -> tuple[str, str]:
     stopped = (now or datetime.now().astimezone()).astimezone()
     started = stopped - timedelta(hours=1)
-    return started.isoformat(timespec="minutes"), stopped.isoformat(timespec="minutes")
+    return format_local_iso_datetime(started), format_local_iso_datetime(stopped)
 
 
 def initial_progress_track(tracks: list[str]) -> str | None:
@@ -726,7 +718,7 @@ def build_tui(
             entries = [
                 PaletteEntry(
                     str(item.get("revision_id") or ""),
-                    str(item.get("created_at") or "Unknown time"),
+                    format_user_datetime(item.get("created_at")) or "Unknown time",
                     f"Revision {str(item.get('revision_id') or '')[-12:]}",
                 )
                 for item in revisions
@@ -1073,7 +1065,7 @@ def build_tui(
                     or str(item.get("path") or "").strip()
                 )
                 table.add_row(
-                    str(item.get("ts") or ""),
+                    format_user_datetime(item.get("ts")),
                     str(item.get("kind") or ""),
                     ident,
                     summary,
@@ -1100,7 +1092,7 @@ def build_tui(
                     str(_read_row_field(item, "project") or ""),
                     str(_read_row_field(item, "progress") or "-") or "-",
                     str(_read_row_field(item, "resources") or "0"),
-                    str(_read_row_field(item, "updated") or ""),
+                    format_user_datetime(_read_row_field(item, "updated")),
                 )
 
         async def _refresh_tasks_async(self) -> None:
@@ -1129,7 +1121,7 @@ def build_tui(
                     str(_read_row_field(item, "count") or ""),
                     str(_read_row_field(item, "progress") or "-"),
                     str(_read_row_field(item, "note") or ""),
-                    str(_read_row_field(item, "updated") or ""),
+                    format_user_datetime(_read_row_field(item, "updated")),
                 )
 
         def _selected_time_row(self) -> dict[str, Any] | None:
@@ -1314,7 +1306,7 @@ def build_tui(
                     str(item.get("task_short_uuid") or ""),
                     str(item.get("description") or ""),
                     str(item.get("project") or ""),
-                    tui_time_input_value(str(item.get("started") or "")),
+                    format_user_datetime(item.get("started")),
                     str(item.get("chain_id") or ""),
                 )
 
@@ -1495,7 +1487,7 @@ def build_tui(
                 events_table.add_row(
                     str(item.get("task_short_uuid") or ""),
                     str(item.get("annotation") or ""),
-                    str(item.get("ts") or ""),
+                    format_user_datetime(item.get("ts")),
                 )
             self._update_search_results_summary()
 
@@ -1539,14 +1531,14 @@ def build_tui(
                     f"{item.get('description') or item.get('project') or item.get('chain_id') or item.get('task_short_uuid') or 'Deleted note'}\n"
                     f"Match type: {item.get('match_type') or 'content'}\n"
                     f"Original: {item.get('original_path') or '(unknown)'}\n"
-                    f"Deleted: {item.get('deleted_at') or 'unknown'}\n"
+                    f"Deleted: {format_user_datetime(item.get('deleted_at')) or 'unknown'}\n"
                     f"Match: {item.get('match') or ''}"
                 )
             else:
                 detail.update(
                     f"Task: {item.get('task_short_uuid') or '(unknown)'}\n"
                     "Match type: event\n"
-                    f"When: {item.get('ts') or 'unknown'}\n"
+                    f"When: {format_user_datetime(item.get('ts')) or 'unknown'}\n"
                     f"{item.get('annotation') or ''}"
                 )
 

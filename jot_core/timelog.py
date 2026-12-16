@@ -28,6 +28,7 @@ from .ops import append_op, iso_now, read_ops
 from .taskwarrior import TaskwarriorClient
 from .timewarrior import start_timewarrior_for_task
 from .timelog_report import build_time_log_report
+from .time_format import format_local_iso_datetime, format_utc_iso_datetime
 from . import timelog_store
 
 
@@ -935,18 +936,7 @@ def _session_with_elapsed(session: TimelogSessionRecord, now: datetime) -> Timel
 
 
 def _time_range(started: datetime, stopped: datetime) -> str:
-    local_start = started.astimezone()
-    local_stop = stopped.astimezone()
-    start_zone = _zone_label(local_start)
-    stop_zone = _zone_label(local_stop)
-    if local_start.date() == local_stop.date():
-        suffix = start_zone if start_zone == stop_zone else f"{start_zone}->{stop_zone}"
-        return f"{local_start:%H:%M}-{local_stop:%H:%M} {suffix}".strip()
-    return f"{local_start:%Y-%m-%d %H:%M} {start_zone} -> {local_stop:%Y-%m-%d %H:%M} {stop_zone}".strip()
-
-
-def _zone_label(value: datetime) -> str:
-    return value.tzname() or value.strftime("%z")
+    return f"{format_local_iso_datetime(started)} → {format_local_iso_datetime(stopped)}"
 
 
 def _parse_user_datetime(value: str) -> datetime:
@@ -981,7 +971,7 @@ def _parse_datetime(value: str) -> datetime:
 
 
 def _iso_z(value: datetime) -> str:
-    return value.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return format_utc_iso_datetime(value)
 
 
 def _session_store_path(config: AppConfig) -> Path:
@@ -1011,6 +1001,6 @@ def _write_sessions_unlocked(path: Path, sessions: dict[str, TimelogSessionRecor
     payload = {
         "version": 1,
         "sessions": sessions,
-        "updated": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "updated": iso_now(),
     }
     atomic_write_text(path, json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")

@@ -8,6 +8,7 @@ import sys
 from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping
 
+from .time_format import format_user_datetime
 from .models import CommandResult
 from .editor import colorize_diff
 from . import output_notes
@@ -381,7 +382,8 @@ def _emit_trash_list(payload: Mapping[str, Any]) -> None:
             or str(item.get("project") or "").strip()
         )
         item_id = _style(str(item.get("id") or ""), color="identity", bold=True)
-        sys.stdout.write(f"{item_id}. {item.get('kind')} {ident}  {item.get('deleted_at') or ''}\n")
+        deleted_at = format_user_datetime(item.get("deleted_at"))
+        sys.stdout.write(f"{item_id}. {item.get('kind')} {ident}  {deleted_at}\n")
         _emit_field("from", item.get("path"), indent=2)
         _emit_field("trash", item.get("trash_path"), indent=2)
         sys.stdout.write("\n")
@@ -414,7 +416,7 @@ def _emit_report_recent(payload: Mapping[str, Any]) -> None:
         sys.stdout.write("(none)\n")
         return
     for item in items:
-        ts = str(item.get("ts") or "unknown")
+        ts = format_user_datetime(item.get("ts")) or "unknown"
         kind = str(item.get("kind") or "item")
         ident = _recent_identity(item)
         summary = _recent_summary(item)
@@ -465,7 +467,8 @@ def _emit_history_list(payload: Mapping[str, Any]) -> None:
         return
     for item in revisions:
         revision_id = _style(str(item.get("revision_id") or ""), color="identity", bold=True)
-        sys.stdout.write(f"{revision_id}  {item.get('created_at') or ''}\n")
+        created_at = format_user_datetime(item.get("created_at"))
+        sys.stdout.write(f"{revision_id}  {created_at}\n")
 
 
 def _emit_delete(command: str, payload: Mapping[str, Any]) -> None:
@@ -544,7 +547,7 @@ def _emit_project_report(payload: Mapping[str, Any]) -> None:
     for item in recent:
         summary = _recent_summary(item)
         ident = _recent_identity(item)
-        line = f"  {item.get('ts')}  {item.get('kind')}"
+        line = f"  {format_user_datetime(item.get('ts'))}  {item.get('kind')}"
         if ident:
             line += f"  {ident}"
         if summary:
@@ -560,7 +563,7 @@ def _emit_project_report(payload: Mapping[str, Any]) -> None:
         note = "yes" if chain.get("note") else "no"
         line = f"  {chain.get('chain_id')}  tasks: {chain.get('task_count')}  note: {note}"
         if chain.get("updated"):
-            line += f"  updated: {chain.get('updated')}"
+            line += f"  updated: {format_user_datetime(chain.get('updated'))}"
         sys.stdout.write(line + "\n")
 
     timelog = payload.get("timelog") or {}
@@ -727,7 +730,7 @@ def _emit_timelog_pending(payload: Mapping[str, Any]) -> None:
         elapsed = str(item.get("elapsed") or "").strip()
         suffix = f"  elapsed {elapsed}" if elapsed else ""
         identity = _style(str(item.get("task_short_uuid") or ""), color="identity", bold=True)
-        started = _style(str(item.get("started") or ""), color="muted")
+        started = _style(format_user_datetime(item.get("started")), color="muted")
         sys.stdout.write(f"{identity}  started {started}{suffix}\n")
         description = str(item.get("description") or "").strip()
         if description:
@@ -1091,7 +1094,7 @@ def _emit_list(payload: Mapping[str, Any]) -> None:
         sys.stdout.write("  (none)\n")
         return
     for item in events:
-        entry = item.get("entry") or "unknown"
+        entry = format_user_datetime(item.get("entry")) or "unknown"
         description = item.get("description") or ""
         sys.stdout.write(f"  {entry}  {description}\n")
 
@@ -1133,7 +1136,7 @@ def _emit_export(payload: Mapping[str, Any]) -> None:
         sys.stdout.write("  (none)\n")
         return
     for item in events:
-        entry = item.get("entry") or "unknown"
+        entry = format_user_datetime(item.get("entry")) or "unknown"
         description = item.get("description") or ""
         sys.stdout.write(f"  {entry}  {description}\n")
 
@@ -1189,7 +1192,7 @@ def _emit_search(payload: Mapping[str, Any]) -> None:
             color="identity",
             bold=True,
         )
-        timestamp = _style(f"({item.get('ts')})", color="muted")
+        timestamp = _style(f"({format_user_datetime(item.get('ts'))})", color="muted")
         sys.stdout.write(f"  {identity} {item.get('annotation')} {timestamp}\n")
 
 
@@ -1216,6 +1219,16 @@ def _emit_note_ref(label: str, item: Mapping[str, Any]) -> None:
 def _emit_field(label: str, value: Any, *, indent: int = 0, width: int = 11) -> None:
     pad = " " * indent
     text = "" if value is None else str(value)
+    if str(label or "").strip().casefold() in {
+        "archived",
+        "created",
+        "exported",
+        "latest",
+        "started",
+        "stopped",
+        "updated",
+    }:
+        text = format_user_datetime(value)
     styled_label = _style(f"{label:<{width}}", color="label", bold=True)
     color = _field_value_color(label, text)
     styled_value = _style(text, color=color) if color else text

@@ -16,7 +16,7 @@ from .ops import iso_now
 from .resources import format_resource_line, parse_resource_bullets
 from .schema import NOTE_SCHEMA_VERSION
 from .templates import TextExpansion, apply_template, expand_text
-from .time_format import format_local_iso_datetime
+from .time_format import format_local_iso_datetime, format_local_time, format_user_datetime
 
 
 SLUG_RE = re.compile(r"[^a-z0-9]+")
@@ -716,10 +716,10 @@ def _template_context(created: str, **values: str) -> dict[str, str]:
     zone = local.tzname() or local.strftime("%z")
     local_datetime = format_local_iso_datetime(local)
     context: dict[str, str] = {
-        "created": created,
-        "updated": created,
+        "created": format_user_datetime(created),
+        "updated": format_user_datetime(created),
         "date": local.strftime("%Y-%m-%d"),
-        "time": f"{local:%H:%M:%S} {zone}".strip(),
+        "time": format_local_time(local),
         "datetime": local_datetime,
         "now": local_datetime,
         "timezone": zone,
@@ -752,12 +752,12 @@ def _expand_note_text(
     local_datetime = format_local_iso_datetime(local)
     context = {
         "date": local.strftime("%Y-%m-%d"),
-        "time": f"{local:%H:%M:%S} {zone}".strip(),
+        "time": format_local_time(local),
         "datetime": local_datetime,
         "now": local_datetime,
         "timezone": zone,
-        "created": str(metadata.get("created") or ""),
-        "updated": str(metadata.get("updated") or ""),
+        "created": format_user_datetime(metadata.get("created")),
+        "updated": format_user_datetime(metadata.get("updated")),
         "task_short_uuid": str(metadata.get("task_short_uuid") or ""),
         "task_uuid": str(metadata.get("task_uuid") or ""),
         "description": str(metadata.get("description") or metadata.get("project") or ""),
@@ -874,8 +874,7 @@ def _local_note_timestamp() -> str:
 
 
 def _format_local_timestamp(local: datetime) -> str:
-    zone = local.tzname() or local.strftime("%z")
-    return f"{local:%Y-%m-%d %H:%M:%S} {zone}".strip()
+    return format_local_iso_datetime(local)
 
 
 def _collect_headings(lines: list[str]) -> list[dict[str, object]]:

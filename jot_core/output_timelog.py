@@ -7,6 +7,7 @@ import sys
 from typing import Any, Mapping
 
 from .output_notes import NoteOutputPrimitives
+from .time_format import format_user_datetime
 
 
 def emit_timelog(command: str, payload: Mapping[str, Any], *, p: NoteOutputPrimitives) -> None:
@@ -39,7 +40,7 @@ def emit_timelog(command: str, payload: Mapping[str, Any], *, p: NoteOutputPrimi
         if not sessions:
             sys.stdout.write("(none)\n")
         for item in sessions:
-            sys.stdout.write(f"{p.style(str(item.get('task_short_uuid') or ''), color='identity', bold=True)}  started {p.style(str(item.get('started') or ''), color='muted')}\n")
+            sys.stdout.write(f"{p.style(str(item.get('task_short_uuid') or ''), color='identity', bold=True)}  started {p.style(format_user_datetime(item.get('started')), color='muted')}\n")
     elif command == "timelog-cancel":
         p.write_status(f"Cancelled Jot timelog session for task {payload.get('task_short_uuid')}", color="warning")
         p.emit_field("started", payload.get("started"), indent=0)
@@ -68,7 +69,10 @@ def emit_timelog(command: str, payload: Mapping[str, Any], *, p: NoteOutputPrimi
         writer.writeheader()
         for item in payload.get("entries") or []:
             if isinstance(item, dict):
-                writer.writerow(item)
+                row = dict(item)
+                for field in ("started", "stopped", "report_started", "report_stopped"):
+                    row[field] = format_user_datetime(row.get(field))
+                writer.writerow(row)
     elif command == "timelog-report":
         p.write_title(f"Timelog report: {payload.get('period') or 'all'}", blank_after=True)
         sys.stdout.write(f"Total: {payload.get('total') or '0m'} across {payload.get('entry_count', 0)} entries\n")

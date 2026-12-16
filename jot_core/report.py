@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 import re
 from pathlib import Path
 from typing import Any, Mapping
@@ -11,6 +12,7 @@ from .notes import find_project_note, list_note_resources
 from .ops import read_ops
 from .progress import format_progress_tracks_summary, read_note_progress_tracks
 from .search import ALLOWED_KINDS
+from .time_format import format_user_datetime
 from .timelog import report_time_logs
 
 
@@ -102,8 +104,20 @@ def list_note_entries(
                 )
             index = next_index
 
-    entries.sort(key=lambda item: str(item.get("timestamp") or ""), reverse=True)
+    entries.sort(key=_entry_timestamp_sort_key, reverse=True)
     return entries
+
+
+def _entry_timestamp_sort_key(item: Mapping[str, Any]) -> tuple[float, str]:
+    raw = str(item.get("timestamp") or "")
+    rendered = format_user_datetime(raw)
+    try:
+        parsed = datetime.fromisoformat(rendered.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.astimezone()
+        return parsed.timestamp(), raw
+    except (OverflowError, OSError, ValueError):
+        return float("-inf"), raw
 
 
 def normalize_note_kinds(values: list[str] | tuple[str, ...] | None) -> set[str] | None:

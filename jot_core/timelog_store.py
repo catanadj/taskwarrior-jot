@@ -9,6 +9,7 @@ from typing import cast
 
 from .frontmatter import atomic_write_text
 from .models import AppConfig, TimelogSessionRecord
+from .time_format import format_utc_iso_datetime
 
 
 def session_store_path(config: AppConfig) -> Path:
@@ -38,6 +39,6 @@ def write_sessions(path: Path, sessions: dict[str, TimelogSessionRecord]) -> Non
     payload = {
         "version": 1,
         "sessions": sessions,
-        "updated": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "updated": format_utc_iso_datetime(datetime.now(timezone.utc)),
     }
     atomic_write_text(path, json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")

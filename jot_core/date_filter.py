@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 import re
 
+from .time_format import format_user_datetime
+
 
 DATE_RANGE_RE = re.compile(r"^:?(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$")
 DATE_FILTER_HELP = (
@@ -24,7 +26,8 @@ class NoteDateFilter:
         if not raw:
             return False
         try:
-            parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            rendered = format_user_datetime(raw)
+            parsed = datetime.fromisoformat(rendered.replace("Z", "+00:00"))
             local_date = parsed.astimezone().date()
         except (OverflowError, OSError, ValueError):
             try:
