@@ -33,7 +33,7 @@ class TextExpansionTests(unittest.TestCase):
         self.assertEqual(result.text, "Keep {date} and {{time}}")
         self.assertEqual(result.unknown_tokens, ())
 
-    def test_datetime_and_now_use_the_same_compact_local_iso_timestamp(self) -> None:
+    def test_datetime_and_now_use_the_same_local_iso_timestamp(self) -> None:
         with mock.patch.dict(os.environ, {"TZ": "Etc/GMT-3"}):
             time.tzset()
             result = _expand_note_text(
@@ -53,7 +53,7 @@ class TextExpansionTests(unittest.TestCase):
 
         self.assertEqual(
             result.text,
-            "2026-09-23T11:25:57+03|2026-09-23T11:25:57+03",
+            "2026-09-23T11:25:57+03:00|2026-09-23T11:25:57+03:00",
         )
         self.assertEqual(result.unknown_tokens, ())
 

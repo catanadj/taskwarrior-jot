@@ -14,14 +14,14 @@ _LEGACY_LOCAL_RE = re.compile(
 
 
 def format_local_iso_datetime(value: datetime) -> str:
-    """Format a datetime as local ISO 8601 with a full numeric UTC offset."""
-    local = value.astimezone()
+    """Format a local datetime as ISO 8601 with a full numeric UTC offset."""
+    local = value if value.tzinfo is not None else value.astimezone()
     return local.replace(microsecond=0).isoformat(timespec="seconds")
 
 
 def format_local_time(value: datetime) -> str:
     """Format a local clock time with an explicit numeric UTC offset."""
-    local = value.astimezone()
+    local = value if value.tzinfo is not None else value.astimezone()
     offset = local.strftime("%z")
     if len(offset) == 5:
         offset = f"{offset[:3]}:{offset[3:]}"
@@ -78,4 +78,4 @@ def format_user_datetime(value: object) -> str:
 
     if parsed.tzinfo is None:
         parsed = parsed.astimezone()
-    return format_local_iso_datetime(parsed)
+    return format_local_iso_datetime(parsed.astimezone())

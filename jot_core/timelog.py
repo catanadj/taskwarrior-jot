@@ -936,7 +936,9 @@ def _session_with_elapsed(session: TimelogSessionRecord, now: datetime) -> Timel
 
 
 def _time_range(started: datetime, stopped: datetime) -> str:
-    return f"{format_local_iso_datetime(started)} → {format_local_iso_datetime(stopped)}"
+    local_start = started.astimezone()
+    local_stop = stopped.astimezone()
+    return f"{format_local_iso_datetime(local_start)} → {format_local_iso_datetime(local_stop)}"
 
 
 def _parse_user_datetime(value: str) -> datetime:

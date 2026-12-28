@@ -2159,7 +2159,11 @@ class CliIntegrationTests(JotCliTestCase):
         note_text = note_path.read_text(encoding="utf-8")
         self.assertIn("## Time log", note_text)
         self.assertIn("45m, ", note_text)
-        self.assertRegex(note_text, r"45m, \d{2}:\d{2}-\d{2}:\d{2} [^;]+")
+        self.assertRegex(
+            note_text,
+            r"45m, \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2} → "
+            r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2};",
+        )
         self.assertIn("reading", note_text)
         self.assertIn("#book", note_text)
         self.assertIn("timelog:", note_text)
@@ -3562,7 +3566,7 @@ class CliIntegrationTests(JotCliTestCase):
 
         task_note = list((self.home / ".task" / "jot" / "tasks").glob("*.md"))[0].read_text(encoding="utf-8")
         self.assertIn("# TASK 2d6d7d7d", task_note)
-        self.assertRegex(task_note, r"Created on \d{4}-\d{2}-\d{2} at \d{2}:\d{2}:\d{2} .+")
+        self.assertRegex(task_note, r"Created on \d{4}-\d{2}-\d{2} at \d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}")
         self.assertIn("kind: task-note", task_note)
         self.assertIn('custom: "2d6d7d7d"', task_note)
         self.assertNotIn("kind: bad-kind", task_note)
@@ -3636,7 +3640,10 @@ class CliIntegrationTests(JotCliTestCase):
         preserved_diff = self.run_jot(
             "history", "diff", "task", "1", restore_payload["preserved_revision_id"]
         )
-        self.assertIn("-second entry", preserved_diff.stdout)
+        self.assertRegex(
+            preserved_diff.stdout,
+            r"(?m)^-- \[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}\] second entry$",
+        )
 
     def test_empty_template_falls_back_to_builtin_body(self) -> None:
         task = {
@@ -4024,7 +4031,11 @@ class CliIntegrationTests(JotCliTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         note_text = list((self.home / ".task" / "jot" / "tasks").glob("*.md"))[0].read_text(encoding="utf-8")
         self.assertIn("## Next steps", note_text)
-        self.assertRegex(note_text, r"- \[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [^\]]+\] call vendor 2d6d7d7d on \d{4}-\d{2}-\d{2}; \{not_a_token\}")
+        self.assertRegex(
+            note_text,
+            r"- \[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}\] "
+            r"call vendor 2d6d7d7d on \d{4}-\d{2}-\d{2}; \{not_a_token\}",
+        )
         self.assertIn("Unknown placeholder left unchanged: {not_a_token}", result.stdout)
 
     def test_add_to_chain_heading_exact_can_fail_cleanly(self) -> None:
@@ -4097,7 +4108,10 @@ class CliIntegrationTests(JotCliTestCase):
         note_path = self.home / ".task" / "jot" / "projects" / "finance" / "audit" / "index.md"
         note_text = note_path.read_text(encoding="utf-8")
         self.assertIn("## Risks", note_text)
-        self.assertRegex(note_text, r"- \[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [^\]]+\] vendor dependency")
+        self.assertRegex(
+            note_text,
+            r"- \[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}\] vendor dependency",
+        )
 
     def test_headings_and_section_commands_read_note_structure(self) -> None:
         task = {

@@ -105,9 +105,9 @@ class OutputEmitterTests(unittest.TestCase):
             )
         time.tzset()
 
-        self.assertIn("2026-09-23T15:34:26+03", output)
+        self.assertIn("2026-09-23T15:34:26+03:00", output)
         self.assertNotIn("2026-09-23T12:34:26Z", output)
-        self.assertIn("\033[38;5;244m2026-09-23T15:34:26+03\033[0m", output)
+        self.assertIn("\033[38;5;244m2026-09-23T15:34:26+03:00\033[0m", output)
         self.assertIn("\033[1;38;5;220mchain123\033[0m", output)
         self.assertIn("\033[38;5;45mDaily exercise\033[0m", output)
 
